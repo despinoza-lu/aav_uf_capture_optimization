@@ -2,10 +2,11 @@ import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
-def find_processed_volume(t):
-    return 1.0  # Placeholder for processed volume function
+def find_processed_volume(t: float, V_data: np.ndarray) -> float:
+    closest_idx = np.argmin(np.abs(V_data[:, 0] - t))
+    return float(V_data[closest_idx, 1])
 
-def standard_flux_model(t, y, params):
+def standard_flux_model(t: float, y: np.ndarray, params: dict) -> float:
     TMP = params['TMP']
     mu = params['mu']
     R_0 = params['R_0']
@@ -14,11 +15,12 @@ def standard_flux_model(t, y, params):
     R_f = R_0*(1 - K_f*V_processed(t)/2)**-2
     
     J = TMP/mu/R_f
+    return J
 
-def stagnant_film_flux_model(t, y, params):
+def stagnant_film_flux_model(t: float, y: np.ndarray, params: dict) -> float:
     pass
 
-def uf_model(t, y, params):
+def uf_model(t: float, y: np.ndarray, params: dict):
 
     V, c = y
 
@@ -35,18 +37,25 @@ def uf_model(t, y, params):
 
 if __name__ == "__main__":
 
+    t_final = 3*60*60  # 3 hours in seconds
+    t_data = np.arange(0, t_final, 1)  # every second
+    flow_rate = 8.0 * 1e-6 / 60  # m^3/s
+    V_data = np.column_stack((t_data, flow_rate * t_data))
+
     params = {
         'TMP': 1.5e5,  # Pa
         'mu': 0.0010518,  # Water at 18 degrees Celsius
-        'R_0': 1.0,
-        'K_f': 1.0,
-        'V': find_processed_volume,
+        'R_0': 7.6082e10,  # Pa·s/m^3, from fit to R0_experiment.csv
+        'K_f': 3.88,
+        'V': lambda t: find_processed_volume(t, V_data),
         'A': 50e-4,  # m^2 (SartoSlice 50)
         'flux_model': standard_flux_model
     }
 
-    t_span = [0, 5]
-    y_0 = [1.0, 1.0]
+    c_0 = 1.2e12  # Capsids per mL
+    
+    t_span = [0, t_final]
+    y_0 = [1.0e-3, c_0 * 1e6]  # Initial volume in m^3 and concentration in capsids/m^3
 
     dydt = lambda t, y: uf_model(t, y, params)
 
@@ -60,9 +69,25 @@ if __name__ == "__main__":
     V = sol.y[0]
     c = sol.y[1]
 
-    plt.plot(t, V, label='Volume (V)')
-    plt.plot(t, c, label='Concentration (c)')
-    plt.xlabel('Time')
-    plt.ylabel('Value')
-    plt.legend()
+    flux_over_time = np.array([params['flux_model'](ti, [Vi, ci], params) for ti, Vi, ci in zip(t, V, c)])
+    permeate_flow_over_time = flux_over_time * params['A']
+
+    fig, ax = plt.subplots(nrows=4, sharex=True)
+    ax[0].plot(t, V, label='Volume (V)')
+    ax[1].plot(t, c, label='Concentration (c)')
+    ax[1].set_xlabel('Time')
+    ax[0].set_ylabel('Volume')
+    ax[1].set_ylabel('Concentration')
+    ax[0].legend()
+    ax[1].legend()
+
+    ax[2].plot(t, permeate_flow_over_time * 60 / 1e-6, label='Permeate Flow Rate')
+    ax[2].set_ylabel('Permeate Flow Rate [ml/min]')
+    ax[2].legend()
+
+    ax[3].plot(t, flux_over_time, label='Flux [m/s]')
+    ax[3].set_ylabel('Flux')
+    ax[3].set_xlabel('Time')
+    ax[3].legend()
+
     plt.show()
