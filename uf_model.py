@@ -6,6 +6,10 @@ def find_processed_volume(t: float, V_data: np.ndarray) -> float:
     closest_idx = np.argmin(np.abs(V_data[:, 0] - t))
     return float(V_data[closest_idx, 1])
 
+def find_feed_flow(t: float, Q_data: np.ndarray) -> float:
+    closest_idx = np.argmin(np.abs(Q_data[:, 0] - t))
+    return float(Q_data[closest_idx, 1])
+
 def standard_flux_model(t: float, y: np.ndarray, params: dict) -> float:
     TMP = params['TMP']
     mu = params['mu']
@@ -35,6 +39,27 @@ def uf_model(t: float, y: np.ndarray, params: dict):
 
     return np.array([dVdt, dcdt])
 
+def uf_model_2(t: float, y: np.ndarray, params: dict):
+
+    V, c = y
+
+    Q_feed = params['Q_feed'](t)
+
+    flux_model = params['flux_model']
+
+    J = flux_model(t, y, params)
+
+    Q_permeate = J*params['A']
+
+    Q_ret = Q_feed - Q_permeate
+
+    c_ret = Q_feed * c / Q_ret
+
+    dVdt = Q_ret - Q_permeate
+    dcdt = (Q_ret * c_ret - Q_feed * c - c*dVdt) / V
+
+    return np.array([dVdt, dcdt])
+
 if __name__ == "__main__":
 
     t_final = 3*60*60  # 3 hours in seconds
@@ -45,11 +70,12 @@ if __name__ == "__main__":
     params = {
         'TMP': 1.5e5,  # Pa
         'mu': 0.0010518,  # Water at 18 degrees Celsius
-        'R_0': 7.6082e10,  # Pa·s/m^3, from fit to R0_experiment.csv
+        'R_0': 1.8491e12,  # Pa·s/m^3, from fit to R0_experiment.csv
         'K_f': 3.88,
         'V': lambda t: find_processed_volume(t, V_data),
         'A': 50e-4,  # m^2 (SartoSlice 50)
-        'flux_model': standard_flux_model
+        'flux_model': standard_flux_model,
+        'Q_feed': lambda t: flow_rate
     }
 
     c_0 = 1.2e12  # Capsids per mL
@@ -62,7 +88,7 @@ if __name__ == "__main__":
     sol = solve_ivp(dydt,
                     t_span,
                     y_0,
-                    method='BDF'
+                    method='BDF' 
                     )
 
     t = sol.t
@@ -72,10 +98,9 @@ if __name__ == "__main__":
     flux_over_time = np.array([params['flux_model'](ti, [Vi, ci], params) for ti, Vi, ci in zip(t, V, c)])
     permeate_flow_over_time = flux_over_time * params['A']
 
-    fig, ax = plt.subplots(nrows=4, sharex=True)
+    fig, ax = plt.subplots(nrows=4, sharex=True, figsize=(10, 12))
     ax[0].plot(t, V, label='Volume (V)')
     ax[1].plot(t, c, label='Concentration (c)')
-    ax[1].set_xlabel('Time')
     ax[0].set_ylabel('Volume')
     ax[1].set_ylabel('Concentration')
     ax[0].legend()
@@ -86,8 +111,10 @@ if __name__ == "__main__":
     ax[2].legend()
 
     ax[3].plot(t, flux_over_time, label='Flux [m/s]')
-    ax[3].set_ylabel('Flux')
-    ax[3].set_xlabel('Time')
+    ax[3].set_ylabel('Flux [m/s]')
+    ax[3].set_xlabel('Time [s]')
     ax[3].legend()
+
+    fig.tight_layout()
 
     plt.show()
