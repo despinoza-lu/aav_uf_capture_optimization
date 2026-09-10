@@ -18,8 +18,8 @@ def response_function(t_data, K_f, params, scaling_factors=[1.0, 1.0], print_mes
     c_0 = params["c_0"]
 
     t_span = [0, t_final]
-    y_0 = [df_1_5["weight1"].iloc[0] * 1e-6, c_0]
-    volume_floor = max(y_0[0] * 1e-10, 1e-15)
+    y_0 = [df_1_5["weight1"].iloc[0] / ret_density, c_0]
+    volume_floor = max(y_0[0] * 1e-10, 1e-12)
 
     def dydt(t, y):
         if y[0] <= volume_floor:
@@ -55,7 +55,7 @@ data_path = Path("data/UF_Experiments")
 
 df_1_5 = pd.read_csv(data_path / "UF_Opt_Model_1_5TMPSP_20260907/data.csv")
 
-t = df_1_5["time"].to_numpy()  # seconds
+t = df_1_5["time"].to_numpy() / 60  # minutes
 perm_weight = df_1_5["weight2"].to_numpy()  # grams
 tmp = df_1_5["tmpPres"].to_numpy()  # bar
 feed_flow = df_1_5["flowSamp"].to_numpy()  # mL/min
@@ -63,9 +63,9 @@ ret_weight = df_1_5["weight1"].to_numpy()  # grams
 ret_density = 1.0 # g/mL
 ret_vol = ret_weight / ret_density  # mL
 
-processed_volume = cumulative_trapezoid(feed_flow * 1e-6 / 60, t, initial=0)  # m^3
+processed_volume = cumulative_trapezoid(feed_flow, t, initial=0)  # mL
 perm_weight_smoothed = np.convolve(perm_weight, np.ones(10)/10, mode='same')  # Simple moving average
-perm_flow = np.gradient(perm_weight_smoothed, t/60) * 1e-6 / 60  # m^3/s
+perm_flow = np.gradient(perm_weight_smoothed, t) / ret_density  # mL/min
 perm_flow_smoothed = np.convolve(perm_flow, np.ones(10)/10, mode='same')  # Simple moving average
 perm_flow_smoothed[perm_flow_smoothed < 0] = 0  # Set negative values to zero
 
@@ -84,7 +84,7 @@ c_data = m_0 / ret_vol  # capsids/mL
 # # weight_ax.plot(t, perm_weight_smoothed, label="Permeate Weight (Smoothed)", c="tab:blue", linestyle='--')
 # tmp_ax.plot(t, tmp, label="TMP", c="tab:orange")
 # flow_ax.plot(t, feed_flow, label="Feed Flow", c="tab:green")
-# vol_ax.plot(t, processed_volume * 1e6, label="Processed Volume", c="tab:red")
+# vol_ax.plot(t, processed_volume, label="Processed Volume", c="tab:red")
 
 
 # flow_ax.spines["right"].set_position(("outward", 60))
@@ -106,53 +106,55 @@ c_data = m_0 / ret_vol  # capsids/mL
 
 #%% Perform parameter fitting for K_f
 
-if 0:
-    t_data = t  # every second
+if 1:
+    t_data = t  # minutes
     V_data = np.column_stack((t_data, processed_volume))
-    feed_flow_data = np.column_stack((t_data, feed_flow * 1e-6 / 60))  # m^3/s
+    feed_flow_data = np.column_stack((t_data, feed_flow))  # mL/min
 
     params = {
-        'TMP': 1.5e5,  # Pa
-        'mu': 0.0010518,  # Water at 18 degrees Celsius
-        'R_0': 1.8491e12,  # Pa·s/m^3, from fit to R0_experiment.csv
-        'K_f': 10000.0,
+        'TMP': 1.5,  # bar
+        'mu': 1.753e-10,  # bar·min, water at 18 degrees Celsius
+        'R_0': 1.8491e10,  # 1/cm, from fit to R0_experiment.csv
+        'K_f': 0.01,  # 1/mL
         'V': lambda t: find_processed_volume(t, V_data),
-        'A': 50e-4,  # m^2 (SartoSlice 50)
+        'A': 50.0,  # cm^2 (SartoSlice 50)
         'flux_model': standard_flux_model,
         'Q_feed': lambda t: find_feed_flow(t, feed_flow_data),
-        'c_0': c_0 * 1e6  # Capsids per m^3
+        'c_0': c_0  # Capsids per mL
     }
 
-    V_scaling = 1e-6 * 500
-    c_scaling = c_0 * 1e6
+    V_scaling = 500.0
+    c_scaling = c_0 * 10
     scaling_factors = [V_scaling, c_scaling]
 
-    y_data = np.hstack((processed_volume / V_scaling, c_data * 1e6 / c_scaling))
+    y_data = np.hstack((processed_volume / V_scaling, c_data / c_scaling))
 
-    popt, pcov = curve_fit(lambda t, K_f: response_function(t, K_f, params, scaling_factors), t_data, y_data, p0=[10000.0], bounds=(0, np.inf))
+    # k_f_upper = 2.0 * (1.0 - 1e-8) / processed_volume.max()
+    popt, pcov = curve_fit(lambda t, K_f: response_function(t, K_f, params, scaling_factors),
+                           t_data, y_data, p0=[0.01], bounds=(0, np.inf))
 
     optimal_K_f = popt[0]
 
     print(f"Fitted K_f: {optimal_K_f:.4f}")
 else:
-    optimal_K_f = 10000  # Use previously fitted value
+    optimal_K_f = 0.01  # Use previously fitted value
 
 #%% Test simulation
 
-t_data = t  # every second
+t_data = t  # minutes
 V_data = np.column_stack((t_data, processed_volume))
-feed_flow_data = np.column_stack((t_data, feed_flow * 1e-6 / 60))  # m^3/s
+feed_flow_data = np.column_stack((t_data, feed_flow))  # mL/min
 
 params = {
-    'TMP': 1.5e5,  # Pa
-    'mu': 0.0010518,  # Water at 18 degrees Celsius
-    'R_0': 1.8491e12,  # Pa·s/m^3, from fit to R0_experiment.csv
+    'TMP': 1.5,  # bar
+    'mu': 1.753e-10,  # bar·min, water at 18 degrees Celsius
+    'R_0': 1.8491e10,  # 1/cm, from fit to R0_experiment.csv
     'K_f': optimal_K_f,
     'V': lambda t: find_processed_volume(t, V_data),
-    'A': 50e-4,  # m^2 (SartoSlice 50)
+    'A': 50.0,  # cm^2 (SartoSlice 50)
     'flux_model': standard_flux_model,
     'Q_feed': lambda t: find_feed_flow(t, feed_flow_data),
-    'c_0': c_0 * 1e6  # Capsids per m^3
+    'c_0': c_0  # Capsids per mL
 }
 
 y_sim = response_function(t_data, params['K_f'], params, print_message=True)
@@ -162,23 +164,23 @@ flux_over_time = np.array([params['flux_model'](ti, [Vi, ci], params) for ti, Vi
 permeate_flow_over_time = flux_over_time * params['A']
 
 fig, ax = plt.subplots(nrows=4, sharex=True, figsize=(10, 12))
-ax[0].plot(t, V * 1e6, label='Simulated retentate volume')
+ax[0].plot(t, V, label='Simulated retentate volume')
 ax[0].plot(t, ret_weight / ret_density, label='Experimental retentate volume', linestyle='--')
 ax[1].plot(t, c, label='Concentration (c)')
-ax[1].plot(t, c_data * 1e6, label='Experimental concentration', linestyle='--')
+ax[1].plot(t, c_data, label='Experimental concentration', linestyle='--')
 ax[0].set_ylabel('Volume')
 ax[1].set_ylabel('Concentration')
 ax[0].legend()
 ax[1].legend()
 
-ax[2].plot(t, permeate_flow_over_time * 60 / 1e-6, label='Simulated Permeate Flow Rate')
-ax[2].plot(t, perm_flow_smoothed * 60 / 1e-6, label='Experimental Permeate Flow', linestyle='--')
-ax[2].set_ylabel('Permeate Flow Rate [ml/min]')
+ax[2].plot(t, permeate_flow_over_time, label='Simulated Permeate Flow Rate')
+ax[2].plot(t, perm_flow_smoothed, label='Experimental Permeate Flow', linestyle='--')
+ax[2].set_ylabel('Permeate Flow Rate [mL/min]')
 ax[2].legend()
 
-ax[3].plot(t, flux_over_time, label='Flux [m/s]')
-ax[3].set_ylabel('Flux [m/s]')
-ax[3].set_xlabel('Time [s]')
+ax[3].plot(t, flux_over_time, label='Flux [cm/min]')
+ax[3].set_ylabel('Flux [cm/min]')
+ax[3].set_xlabel('Time [min]')
 ax[3].legend()
 
 fig.suptitle(f"UF Experiment Simulation with Fitted K_f = {optimal_K_f:.2f}")

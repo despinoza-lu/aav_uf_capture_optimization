@@ -17,9 +17,8 @@ def standard_flux_model(t: float, y: np.ndarray, params: dict) -> float:
     K_f = params['K_f']
     V_processed = params['V']
     R_f = R_0*(1 - K_f*V_processed(t)/2)**-2
-    
-    J = TMP/mu/R_f
-    return J
+
+    return TMP / (mu * R_f)  # cm/min
 
 def stagnant_film_flux_model(t: float, y: np.ndarray, params: dict) -> float:
     pass
@@ -32,7 +31,7 @@ def uf_model(t: float, y: np.ndarray, params: dict):
 
     J = flux_model(t, y, params)
 
-    Q_permeate = J*params['A']
+    Q_permeate = J * params['A']  # cm^3/min = mL/min
 
     dVdt = - Q_permeate
     dcdt = - dVdt * c / V
@@ -49,7 +48,7 @@ def uf_model_2(t: float, y: np.ndarray, params: dict):
 
     J = flux_model(t, y, params)
 
-    Q_permeate = J*params['A']
+    Q_permeate = J * params['A']  # cm^3/min = mL/min
 
     Q_ret = Q_feed - Q_permeate
 
@@ -62,18 +61,18 @@ def uf_model_2(t: float, y: np.ndarray, params: dict):
 
 if __name__ == "__main__":
 
-    t_final = 3*60*60  # 3 hours in seconds
-    t_data = np.arange(0, t_final, 1)  # every second
-    flow_rate = 8.0 * 1e-6 / 60  # m^3/s
+    t_final = 3*60  # 3 hours in minutes
+    t_data = np.arange(0, t_final, 1)  # every minute
+    flow_rate = 8.0  # mL/min
     V_data = np.column_stack((t_data, flow_rate * t_data))
 
     params = {
-        'TMP': 1.5e5,  # Pa
-        'mu': 0.0010518,  # Water at 18 degrees Celsius
-        'R_0': 1.8491e12,  # Pa·s/m^3, from fit to R0_experiment.csv
+        'TMP': 1.5,  # bar
+        'mu': 1.753e-10,  # bar·min, water at 18 degrees Celsius
+        'R_0': 1.8491e10,  # 1/cm, from fit to R0_experiment.csv
         'K_f': 3.88,
         'V': lambda t: find_processed_volume(t, V_data),
-        'A': 50e-4,  # m^2 (SartoSlice 50)
+        'A': 50,  # cm^2
         'flux_model': standard_flux_model,
         'Q_feed': lambda t: flow_rate
     }
@@ -81,7 +80,7 @@ if __name__ == "__main__":
     c_0 = 1.2e12  # Capsids per mL
     
     t_span = [0, t_final]
-    y_0 = [1.0e-3, c_0 * 1e6]  # Initial volume in m^3 and concentration in capsids/m^3
+    y_0 = [1.0e3, c_0]  # Initial volume in mL and concentration in capsids/mL
 
     dydt = lambda t, y: uf_model(t, y, params)
 
@@ -106,13 +105,13 @@ if __name__ == "__main__":
     ax[0].legend()
     ax[1].legend()
 
-    ax[2].plot(t, permeate_flow_over_time * 60 / 1e-6, label='Permeate Flow Rate')
-    ax[2].set_ylabel('Permeate Flow Rate [ml/min]')
+    ax[2].plot(t, permeate_flow_over_time, label='Permeate Flow Rate')
+    ax[2].set_ylabel('Permeate Flow Rate [mL/min]')
     ax[2].legend()
 
-    ax[3].plot(t, flux_over_time, label='Flux [m/s]')
-    ax[3].set_ylabel('Flux [m/s]')
-    ax[3].set_xlabel('Time [s]')
+    ax[3].plot(t, flux_over_time, label='Flux [cm/min]')
+    ax[3].set_ylabel('Flux [cm/min]')
+    ax[3].set_xlabel('Time [min]')
     ax[3].legend()
 
     fig.tight_layout()
