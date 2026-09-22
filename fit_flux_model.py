@@ -3,7 +3,7 @@ from scipy.integrate import cumulative_trapezoid
 from scipy.optimize import curve_fit
 import matplotlib.pyplot as plt
 import pandas as pd
-from uf_model import find_processed_volume, standard_flux_model, uf_model, find_feed_flow
+from uf_model import find_processed_volume, standard_flux_model, uf_model, find_feed_flow, proportional_resistance_model
 from scipy.integrate import solve_ivp
 from pathlib import Path
 
@@ -39,6 +39,9 @@ def response_function(t_data, K_f, params, scaling_factors=[1.0, 1.0], print_mes
                     events=volume_event,
                     method='BDF')
 
+    if not sol.success and sol.t.size == 0:
+        raise RuntimeError(f"UF simulation failed: {sol.message}")
+
     V = sol.y[0].copy()
     c = sol.y[1].copy()
 
@@ -73,6 +76,8 @@ c_0 = 1.2e11  # capsids/mL
 ret_vol_init = ret_weight[0] / ret_density  # mL
 m_0 = c_0 * ret_vol_init # Initial mass in capsids
 c_data = m_0 / ret_vol  # capsids/mL
+
+flux_model = proportional_resistance_model
 
 # fig, weight_ax = plt.subplots(figsize=(6.4*2, 4.8))
 # tmp_ax = weight_ax.twinx()
@@ -118,7 +123,7 @@ if 1:
         'K_f': 0.01,  # 1/mL
         'V': lambda t: find_processed_volume(t, V_data),
         'A': 50.0,  # cm^2 (SartoSlice 50)
-        'flux_model': standard_flux_model,
+        'flux_model': flux_model,
         'Q_feed': lambda t: find_feed_flow(t, feed_flow_data),
         'c_0': c_0  # Capsids per mL
     }
@@ -127,17 +132,24 @@ if 1:
     c_scaling = c_0 * 10
     scaling_factors = [V_scaling, c_scaling]
 
-    y_data = np.hstack((processed_volume / V_scaling, c_data / c_scaling))
+    # uf_model predicts retentate volume; processed_volume is only the
+    # throughput used by the fouling correlation.
+    y_data = np.hstack((ret_vol / V_scaling, c_data / c_scaling))
 
-    # k_f_upper = 2.0 * (1.0 - 1e-8) / processed_volume.max()
+    # Keep R_f finite over the complete processed-volume range.
+    k_f_initial = 5e9
     popt, pcov = curve_fit(lambda t, K_f: response_function(t, K_f, params, scaling_factors),
-                           t_data, y_data, p0=[0.01], bounds=(0, np.inf))
+                           t_data, y_data,
+                           p0=[k_f_initial],
+                        #    bounds=(0, k_f_upper), 
+                           ftol=1e-12,
+                           maxfev=1000)
 
     optimal_K_f = popt[0]
 
     print(f"Fitted K_f: {optimal_K_f:.4f}")
 else:
-    optimal_K_f = 0.01  # Use previously fitted value
+    optimal_K_f = 1e10  # Use previously fitted value
 
 #%% Test simulation
 
@@ -152,7 +164,7 @@ params = {
     'K_f': optimal_K_f,
     'V': lambda t: find_processed_volume(t, V_data),
     'A': 50.0,  # cm^2 (SartoSlice 50)
-    'flux_model': standard_flux_model,
+    'flux_model': flux_model,
     'Q_feed': lambda t: find_feed_flow(t, feed_flow_data),
     'c_0': c_0  # Capsids per mL
 }
