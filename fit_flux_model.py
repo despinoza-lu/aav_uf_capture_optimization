@@ -8,12 +8,13 @@ from scipy.integrate import solve_ivp
 from pathlib import Path
 
 
-def response_function(t_data, K_f, params, scaling_factors=[1.0, 1.0], print_message=False):
+def response_function(t_data, R_0, alpha, params, scaling_factors=[1.0, 1.0], print_message=False):
     t_data = np.asarray(t_data, dtype=float)
     t_final = t_data[-1]
 
     params = params.copy()
-    params["K_f"] = K_f
+    params["R_0"] = R_0
+    params["alpha"] = alpha
 
     c_0 = params["c_0"]
 
@@ -120,7 +121,7 @@ if 1:
         'TMP': 1.5,  # bar
         'mu': 1.753e-10,  # bar·min, water at 18 degrees Celsius
         'R_0': 1.8491e10,  # 1/cm, from fit to R0_experiment.csv
-        'K_f': 0.01,  # 1/mL
+        'alpha': 3.88,  # 1/mL
         'V': lambda t: find_processed_volume(t, V_data),
         'A': 50.0,  # cm^2 (SartoSlice 50)
         'flux_model': flux_model,
@@ -137,19 +138,23 @@ if 1:
     y_data = np.hstack((ret_vol / V_scaling, c_data / c_scaling))
 
     # Keep R_f finite over the complete processed-volume range.
-    k_f_initial = 5e9
-    popt, pcov = curve_fit(lambda t, K_f: response_function(t, K_f, params, scaling_factors),
+    r_0_initial = 83194887333.7765
+    alpha_initial = 1312609663.0745
+    popt, pcov = curve_fit(lambda t, R_0, alpha: response_function(t, R_0, alpha, params, scaling_factors),
                            t_data, y_data,
-                           p0=[k_f_initial],
+                           p0=[r_0_initial, alpha_initial],
                         #    bounds=(0, k_f_upper), 
                            ftol=1e-12,
                            maxfev=1000)
 
-    optimal_K_f = popt[0]
+    optimal_R_0 = popt[0]
+    optimal_alpha = popt[1]
 
-    print(f"Fitted K_f: {optimal_K_f:.4f}")
+    print(f"Fitted R_0: {optimal_R_0:.4f}")
+    print(f"Fitted alpha: {optimal_alpha:.4f}")
 else:
-    optimal_K_f = 1e10  # Use previously fitted value
+    optimal_R_0 = 1.8491e10
+    optimal_alpha = 1.8491e10
 
 #%% Test simulation
 
@@ -160,8 +165,8 @@ feed_flow_data = np.column_stack((t_data, feed_flow))  # mL/min
 params = {
     'TMP': 1.5,  # bar
     'mu': 1.753e-10,  # bar·min, water at 18 degrees Celsius
-    'R_0': 1.8491e10,  # 1/cm, from fit to R0_experiment.csv
-    'K_f': optimal_K_f,
+    'R_0': optimal_R_0,  # 1/cm, from fit to R0_experiment.csv
+    'alpha': optimal_alpha,
     'V': lambda t: find_processed_volume(t, V_data),
     'A': 50.0,  # cm^2 (SartoSlice 50)
     'flux_model': flux_model,
@@ -169,7 +174,7 @@ params = {
     'c_0': c_0  # Capsids per mL
 }
 
-y_sim = response_function(t_data, params['K_f'], params, print_message=True)
+y_sim = response_function(t_data, params['R_0'], params['alpha'], params, print_message=True)
 V, c = y_sim[:len(t_data)], y_sim[len(t_data):]
 
 flux_over_time = np.array([params['flux_model'](ti, [Vi, ci], params) for ti, Vi, ci in zip(t, V, c)])
@@ -195,7 +200,7 @@ ax[3].set_ylabel('Flux [cm/min]')
 ax[3].set_xlabel('Time [min]')
 ax[3].legend()
 
-fig.suptitle(f"UF Experiment Simulation with Fitted K_f = {optimal_K_f:.2f}")
+fig.suptitle(f"UF Experiment Simulation with Fitted R_0 = {optimal_R_0:.2f} and alpha = {optimal_alpha:.2f}")
 fig.tight_layout()
 
 plt.show()

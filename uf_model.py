@@ -24,9 +24,9 @@ def proportional_resistance_model(t: float, y: np.ndarray, params: dict) -> floa
     TMP = params['TMP']
     mu = params['mu']
     R_0 = params['R_0']
-    K_f = params['K_f']
+    alpha = params['alpha']
     V_processed = params['V']
-    R_f = R_0 + K_f * V_processed(t)
+    R_f = R_0 + alpha * V_processed(t)
 
     return TMP / (mu * R_f)  # cm/min
 
