@@ -21,6 +21,28 @@ def standard_flux_model(t: float, y: np.ndarray, params: dict) -> float:
     J = TMP/mu/R_f
     return J
 
+def proportional_resistance_model(t: float, y: np.ndarray, params: dict) -> float:
+    TMP = params['TMP']
+    mu = params['mu']
+    R_0 = params['R_0']
+    alpha = params['alpha']
+    V_processed = params['V']
+    R_f = R_0 + alpha * V_processed(t)
+
+    return TMP / (mu * R_f)  # cm/min
+
+def exponential_resistance_model(t: float, y: np.ndarray, params: dict) -> float:
+    TMP = params['TMP']
+    mu = params['mu']
+    R_0 = params['R_0']
+    R_max = params['R_max']
+    alpha = params['alpha']
+    V_processed = params['V']
+    R_f = R_0 + R_max * (1 - np.exp(-alpha * V_processed(t)))
+
+    return TMP / (mu * R_f)  # cm/min
+
+
 def stagnant_film_flux_model(t: float, y: np.ndarray, params: dict) -> float:
     pass
 

@@ -3,17 +3,19 @@ from scipy.integrate import cumulative_trapezoid
 from scipy.optimize import curve_fit
 import matplotlib.pyplot as plt
 import pandas as pd
-from uf_model import find_processed_volume, standard_flux_model, uf_model, find_feed_flow
+from uf_model import find_processed_volume, standard_flux_model, uf_model, find_feed_flow, exponential_resistance_model
 from scipy.integrate import solve_ivp
 from pathlib import Path
 
 
-def response_function(t_data, K_f, params, scaling_factors=[1.0, 1.0], print_message=False):
+def response_function(t_data, R_0, R_max, alpha, params, scaling_factors=[1.0, 1.0], print_message=False):
     t_data = np.asarray(t_data, dtype=float)
     t_final = t_data[-1]
 
     params = params.copy()
-    params["K_f"] = K_f
+    params["R_0"] = R_0
+    params["R_max"] = R_max
+    params["alpha"] = alpha 
 
     c_0 = params["c_0"]
 
@@ -74,6 +76,8 @@ ret_vol_init = ret_weight[0] / ret_density  # mL
 m_0 = c_0 * ret_vol_init # Initial mass in capsids
 c_data = m_0 / ret_vol  # capsids/mL
 
+flux_model = exponential_resistance_model
+
 # fig, weight_ax = plt.subplots(figsize=(6.4*2, 4.8))
 # tmp_ax = weight_ax.twinx()
 # flow_ax = weight_ax.twinx()
@@ -106,7 +110,7 @@ c_data = m_0 / ret_vol  # capsids/mL
 
 #%% Perform parameter fitting for K_f
 
-if 0:
+if 1:
     t_data = t  # every second
     V_data = np.column_stack((t_data, processed_volume))
     feed_flow_data = np.column_stack((t_data, feed_flow * 1e-6 / 60))  # m^3/s
@@ -115,10 +119,11 @@ if 0:
         'TMP': 1.5e5,  # Pa
         'mu': 0.0010518,  # Water at 18 degrees Celsius
         'R_0': 1.8491e12,  # Pa·s/m^3, from fit to R0_experiment.csv
-        'K_f': 10000.0,
+        'R_max': 10000.0,
+        'alpha': .001,
         'V': lambda t: find_processed_volume(t, V_data),
         'A': 50e-4,  # m^2 (SartoSlice 50)
-        'flux_model': standard_flux_model,
+        'flux_model': flux_model,
         'Q_feed': lambda t: find_feed_flow(t, feed_flow_data),
         'c_0': c_0 * 1e6  # Capsids per m^3
     }
@@ -127,15 +132,19 @@ if 0:
     c_scaling = c_0 * 1e6
     scaling_factors = [V_scaling, c_scaling]
 
-    y_data = np.hstack((processed_volume / V_scaling, c_data * 1e6 / c_scaling))
+    y_data = np.hstack((ret_vol / V_scaling, c_data * 1e6 / c_scaling))
 
-    popt, pcov = curve_fit(lambda t, K_f: response_function(t, K_f, params, scaling_factors), t_data, y_data, p0=[10000.0], bounds=(0, np.inf))
+    p_init = [1e18, 1e18, 1e-3]
+
+    popt, pcov = curve_fit(lambda t, R_0, R_max, alpha: response_function(t, R_0, R_max, alpha, params, scaling_factors), t_data, y_data, p0=p_init, bounds=(0, np.inf))
 
     optimal_K_f = popt[0]
 
-    print(f"Fitted K_f: {optimal_K_f:.4f}")
+    # print(f"Fitted K_f: {optimal_K_f:.4f}")
 else:
-    optimal_K_f = 10000  # Use previously fitted value
+    optimal_R_0 = 1e12
+    optimal_R_max = 1e12
+    optimal_alpha = 1e-3
 
 #%% Test simulation
 
@@ -147,15 +156,16 @@ params = {
     'TMP': 1.5e5,  # Pa
     'mu': 0.0010518,  # Water at 18 degrees Celsius
     'R_0': 1.8491e12,  # Pa·s/m^3, from fit to R0_experiment.csv
-    'K_f': optimal_K_f,
+    'R_max': 10000.0,
+    'alpha': .001,
     'V': lambda t: find_processed_volume(t, V_data),
     'A': 50e-4,  # m^2 (SartoSlice 50)
-    'flux_model': standard_flux_model,
+    'flux_model': flux_model,
     'Q_feed': lambda t: find_feed_flow(t, feed_flow_data),
     'c_0': c_0 * 1e6  # Capsids per m^3
 }
 
-y_sim = response_function(t_data, params['K_f'], params, print_message=True)
+y_sim = response_function(t_data, params['R_0'], params['R_max'], params['alpha'], params, print_message=True)
 V, c = y_sim[:len(t_data)], y_sim[len(t_data):]
 
 flux_over_time = np.array([params['flux_model'](ti, [Vi, ci], params) for ti, Vi, ci in zip(t, V, c)])
@@ -181,7 +191,7 @@ ax[3].set_ylabel('Flux [m/s]')
 ax[3].set_xlabel('Time [s]')
 ax[3].legend()
 
-fig.suptitle(f"UF Experiment Simulation with Fitted K_f = {optimal_K_f:.2f}")
+# fig.suptitle(f"UF Experiment Simulation with Fitted K_f = {optimal_K_f:.2f}")
 fig.tight_layout()
 
 plt.show()
