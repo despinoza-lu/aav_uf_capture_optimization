@@ -113,7 +113,7 @@ flux_model = exponential_resistance_model
 
 #%% Perform parameter fitting for K_f
 
-if 1:
+if 0:
     t_data = t  # minutes
     V_data = np.column_stack((t_data, processed_volume))
     feed_flow_data = np.column_stack((t_data, feed_flow))  # mL/min
@@ -157,9 +157,9 @@ if 1:
     print(f"Fitted R_max: {optimal_R_max:.4f}")
     print(f"Fitted alpha: {optimal_alpha:.4f}")
 else:
-    optimal_R_0 = 1.8491e12
-    optimal_R_max = 1.8491e12
-    optimal_alpha = 1e-3
+    optimal_R_0 = 82293874349.1702
+    optimal_R_max = 1568734791516.8101
+    optimal_alpha = 0.0005876649551071192 * 5
 
 #%% Test simulation
 
