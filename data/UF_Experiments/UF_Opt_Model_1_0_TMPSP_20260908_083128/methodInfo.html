@@ -1,0 +1,90 @@
+<html>
+<head>Orbit method information</head>
+<pre>
+<h1>Run options</h1> dbAddress       localhost
+ connection      api
+ plotting        False
+ mode            real
+ debug           False
+ timeFactor      1.0
+ logRun          True
+ logData         True
+ methodRun       True
+ prepTime        10.0
+ monitor         off
+ simulation      {}
+ database        None
+ allowExternalControl True
+ loops           Process.e_sys_palarm,{}
+                 Process.e_samp_palarm,{}
+                 Process.e_airA_alarm,{}
+                 Process.e_airB_alarm,{}
+                 Process.e_airSamp_alarm,{}
+                 Process.e_getVolume_Samp,{}
+                 Process.e_Buffer_Chase_complete,{'UVmin': 100, 'SlopeCriteria': 0.05, 'DelayTime': 28.799999999999997}
+                 Process.e_Wash1_complete,{'Cond_min': 50.0, 'SlopeCriteria': 0.05, 'DelayTime': 24.360000000000003}
+                 Process.e_AirLoad,{'Flowrate_Load': 0.33, 'air_sensor': 'airSamp'}
+                 Process.e_ControlTMP_discrete2,{'StartupFlow': 3.0, 'ub': 2.0, 'lb': 0.2, 'ub_Feed': 3.2}
+                 Process.e_UFStop,{'UF_factor': 10}
+ sampleSignals   ['uv1', 'uv2', 'cond', 'pH', 'flow', 'sysPres', 'airA', 'airB', 'airSamp', 'concb', 'sampPres', 'preCPres', 'postCPres', 'weight1', 'weight2', 'tmpPres', 'feedPres', 'permPres', 'retPres', 'flowSamp']
+ sampleTime      1.0
+ sampleHeaders   {}
+ updateVolumes   False
+ noFlows         False
+ useSimulatedRundata False
+ systemData      False
+ restoreRunAsk   False
+ remote          False
+ server          True
+ clients         []
+ exSync          []
+ gui             False
+ syncTime        0.5
+ timeFormat      normal
+ hplcDataOperation average
+ hplcDataEmpty   last
+ hplcSaveAll     None
+ user            None
+<h1>Phases</h1><b>0</b>    Settings            
+<b>1</b>    Step1               
+<b>2</b>    UF                  
+<h1>Method info</h1><h3>Phase init <span style="color: blue">InitSettings</span>
+</h3><b>  ptime    time     Option          Method                   	Arguments
+</b><span style="color: black">  0:00     0:00                     System.setMarks          	{'PhaseName': 'InitSettings'}
+</span><span style="color: black">  0:00     0:00                     System._printFun         	{'printText': '\x1b[91m------New phase init----- "InitSettings" time: 0.0 + 0.0 s \x1b[00m-Time : 0.0\x1b[00m'}
+</span><b>  0:00      0:00      preTime: 0:00    Time: 0:00  </b>
+<h3>Phase prep <span style="color: blue">Preparation</span>
+</h3><span style="color: black">  0:00     0:00                     System.setMarks          	{'PhaseName': 'Preparation'}
+</span><span style="color: black">  0:00     0:00                     System._printFun         	{'printText': '\x1b[91m------New phase prep----- "Preparation" time: 0.0 + 10.0 s \x1b[00m-Time : 10.0\x1b[00m'}
+</span><b>  0:10      0:10      preTime: 0:00    Time: 0:10  </b>
+<h3>Phase 0 <span style="color: blue">Settings</span>
+</h3><span style="color: black">  0:00     0:10                     System.setMarks          	{'PhaseName': 'Settings'}
+</span><span style="color: black">  0:00     0:10                     System._printFun         	{'printText': '\x1b[91m------New phase 0----- "Settings" time: 0.0 + 0 s \x1b[00m-Settings : True\x1b[00m'}
+</span><span style="color: black">  0:00     0:10     Settings        PhSensor.pH_ON           	{'pH_pos': 1, 'restrictor_pos': 1}
+</span><span style="color: black">  0:00     0:10     Settings        Advanced.methodProgressionFlowSys	{'setting': 1}
+</span><span style="color: black">  0:00     0:10     Settings        Alarm.setAirAlarm        	{'InletA': 0, 'InletB': 0, 'InletS': 0}
+</span><span style="color: black">  0:00     0:10     Settings        Alarm.setUvAlarm         	{'mode': 0, 'high': 6000, 'low': -6000}
+</span><span style="color: black">  0:00     0:10     Settings        Pump.presreg             	{'start': False}
+</span><span style="color: black">  0:00     0:10     Settings        UvSensorMulti.setWavelength1	{'waveLength': 280}
+</span><span style="color: black">  0:00     0:10     Settings        UvSensorMulti.setWavelength2	{'waveLength': 260}
+</span><span style="color: black">  0:00     0:10     Settings        UvSensorMulti.autoZero   	{}
+</span><span style="color: black">  0:00     0:10     Settings        SamplePump.presreg       	{'start': False}
+</span><b>  0:00      0:10      preTime: 0:00    Time: 0:00  </b>
+<h3>Phase 1 <span style="color: blue">Step1</span>
+</h3><span style="color: black">  0:00     0:10                     System.setMarks          	{'PhaseName': 'Step1'}
+</span><span style="color: black">  0:00     0:10                     System._printFun         	{'printText': '\x1b[91m------New phase 1----- "Step1" time: 4.0 + 0 s \x1b[00m-ICSpos : 1\x1b[00m'}
+</span><span style="color: black">  0:00     0:10     ICSpos          Pump.setFlowrate         	{'flowrate': 0.0}
+</span><span style="color: black">  0:02     0:12     ICSpos          SystemPure.set_flowpath  	{'ICSstep': 1}
+</span><b>  0:02      0:12      preTime: 0:04    Time: 0:00  </b>
+<h3>Phase 2 <span style="color: blue">UF</span>
+</h3><span style="color: black">  0:00     0:14                     System.setMarks          	{'PhaseName': 'UF'}
+</span><span style="color: black">  0:00     0:14                     System._printFun         	{'printText': '\x1b[91m------New phase 2----- "UF" time: 0.0 + 0 s \x1b[00m-PressureControl : True\x1b[00m-UF_Stop : True\x1b[00m'}
+</span><span style="color: black">  0:00     0:14     PressureContro. ProcessBase.setEvent     	{'eventName': 'e_ControlTMP_discrete2', 'values': {'status': 'initialize'}}
+</span><span style="color: black">  0:00     0:14     UF_Stop         ProcessBase.setEvent     	{'eventName': 'e_UFStop', 'values': {'status': 'initialize'}}
+</span><span style="color: black">  <b><span style="color: orange">Cond</span></b>     <b><span style="color: orange">Cond</span></b>     UF_Stop         SamplePump.setFlowrate   	{'flowrate': 0}   (<b><span style="color: orange">lambda P: P.UF_Done == True </span></b>)
+</span><span style="color: black">  <b><span style="color: orange">Cond</span></b>     <b><span style="color: orange">Cond</span></b>     UF_Stop         ProcessBase.setEvent     	{'eventName': 'e_UFPressure', 'values': {'status': 'idle'}}   (<b><span style="color: orange">lambda P: P.UF_Done == True </span></b>)
+</span><span style="color: black">  <b><span style="color: orange">Cond</span></b>     <b><span style="color: orange">Cond</span></b>     UF_Stop         Process.end_phase        	{'phase': <P"UF">}   (<b><span style="color: orange">lambda P: P.UF_Done == True </span></b>)
+</span><b>  0:00      0:14      preTime: 0:00    Time: 0:00  </b>
+
+</pre>
+</html>

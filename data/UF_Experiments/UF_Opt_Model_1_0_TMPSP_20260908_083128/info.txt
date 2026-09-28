@@ -1,0 +1,65 @@
+ -- Options --
+  dbAddress: localhost
+  connection: api
+  plotting: False
+  mode: real
+  debug: False
+  timeFactor: 1.0
+  logRun: True
+  logData: True
+  methodRun: True
+  prepTime: 10.0
+  monitor: off
+  simulation: {}
+  database: None
+  allowExternalControl: True
+  loops: [(None, <bound method Process.e_sys_palarm of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {}), (None, <bound method Process.e_samp_palarm of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {}), (None, <bound method Process.e_airA_alarm of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {}), (None, <bound method Process.e_airB_alarm of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {}), (None, <bound method Process.e_airSamp_alarm of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {}), (None, <bound method Process.e_getVolume_Samp of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {}), (None, <bound method Process.e_Buffer_Chase_complete of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {'UVmin': 100, 'SlopeCriteria': 0.05, 'DelayTime': 28.799999999999997}), (None, <bound method Process.e_Wash1_complete of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {'Cond_min': 50.0, 'SlopeCriteria': 0.05, 'DelayTime': 24.360000000000003}), (None, <bound method Process.e_AirLoad of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {'Flowrate_Load': 0.33, 'air_sensor': 'airSamp'}), (None, <bound method Process.e_ControlTMP_discrete2 of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {'StartupFlow': 3.0, 'ub': 2.0, 'lb': 0.2, 'ub_Feed': 3.2}), (None, <bound method Process.e_UFStop of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>>, {'UF_factor': 10})]
+  sampleSignals: ['uv1', 'uv2', 'cond', 'pH', 'flow', 'sysPres', 'airA', 'airB', 'airSamp', 'concb', 'sampPres', 'preCPres', 'postCPres', 'weight1', 'weight2', 'tmpPres', 'feedPres', 'permPres', 'retPres', 'flowSamp']
+  sampleTime: 1.0
+  sampleHeaders: {}
+  updateVolumes: False
+  noFlows: False
+  useSimulatedRundata: False
+  systemData: False
+  restoreRunAsk: False
+  remote: False
+  server: True
+  clients: []
+  exSync: []
+  gui: False
+  syncTime: 0.5
+  timeFormat: normal
+  hplcDataOperation: average
+  hplcDataEmpty: last
+  hplcSaveAll: None
+  user: None
+
+
+ -- Instructions plain --
+  0.0	<bound method System.setMarks of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'PhaseName': 'InitSettings'}
+  0.0	<bound method System._printFun of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'printText': '\x1b[91m------New phase init-----    "InitSettings"\t time: 0.0 + 0.0 s \x1b[00m\n\t\t\t\t\t\t-Time          : \x1b[36m0.0\x1b[00m'}
+  0.0	<bound method System.setMarks of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'PhaseName': 'Preparation'}
+  0.0	<bound method System._printFun of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'printText': '\x1b[91m------New phase prep-----    "Preparation"\t time: 0.0 + 10.0 s \x1b[00m\n\t\t\t\t\t\t-Time          : \x1b[36m10.0\x1b[00m'}
+ 10.0	<bound method System.setMarks of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'PhaseName': 'Settings'}
+ 10.0	<bound method System._printFun of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'printText': '\x1b[91m------New phase 0-----    "Settings"\t time: 0.0 + 0 s \x1b[00m\n\t\t\t\t\t\t-Settings      : \x1b[36mTrue\x1b[00m'}
+ 10.0	<bound method PhSensor.pH_ON of <unit pHsensor>> 	{'pH_pos': 1, 'restrictor_pos': 1}
+ 10.0	<bound method Advanced.methodProgressionFlowSys of <unit advanced>> 	{'setting': 1}
+ 10.0	<bound method Alarm.setAirAlarm of <unit Alarm>> 	{'InletA': 0, 'InletB': 0, 'InletS': 0}
+ 10.0	<bound method Alarm.setUvAlarm of <unit Alarm>> 	{'mode': 0, 'high': 6000, 'low': -6000}
+ 10.0	<bound method Pump.presreg of <unit pump>> 	{'start': False}
+ 10.0	<bound method UvSensorMulti.setWavelength1 of <unit uvSens>> 	{'waveLength': 280}
+ 10.0	<bound method UvSensorMulti.setWavelength2 of <unit uvSens>> 	{'waveLength': 260}
+ 10.0	<bound method UvSensorMulti.autoZero of <unit uvSens>> 	{}
+ 10.0	<bound method SamplePump.presreg of <unit samplePump>> 	{'start': False}
+ 10.0	<bound method System.setMarks of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'PhaseName': 'Step1'}
+ 10.0	<bound method System._printFun of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'printText': '\x1b[91m------New phase 1-----    "Step1"\t time: 4.0 + 0 s \x1b[00m\n\t\t\t\t\t\t-ICSpos        : \x1b[36m1\x1b[00m'}
+ 10.0	<bound method Pump.setFlowrate of <unit pump>> 	{'flowrate': 0.0}
+ 12.0	<bound method SystemPure.set_flowpath of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'ICSstep': 1}
+ 14.0	<bound method System.setMarks of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'PhaseName': 'UF'}
+ 14.0	<bound method System._printFun of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{'printText': '\x1b[91m------New phase 2-----    "UF"\t time: 0.0 + 0 s \x1b[00m\n\t\t\t\t\t\t-PressureControl : \x1b[36mTrue\x1b[00m\n\t\t\t\t\t\t-UF_Stop       : \x1b[36mTrue\x1b[00m'}
+ 14.0	<bound method ProcessBase.setEvent of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>> 	{'eventName': 'e_ControlTMP_discrete2', 'values': {'status': 'initialize'}}
+ 14.0	<bound method ProcessBase.setEvent of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>> 	{'eventName': 'e_UFStop', 'values': {'status': 'initialize'}}
+-14.0	<bound method SamplePump.setFlowrate of <unit samplePump>> 	{'flowrate': 0}
+-14.0	<bound method ProcessBase.setEvent of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>> 	{'eventName': 'e_UFPressure', 'values': {'status': 'idle'}}
+-14.0	<bound method Process.end_phase of <projects.AAV_UF_Capture_Optimization.Orbit.process.Process object at 0x07C2A1D8>> 	{'phase': <P"UF">}
+ 14.0	<bound method System.endRun of <projects.AAV_UF_Capture_Optimization.Orbit.system.SystemPure object at 0x054A0E20>> 	{}
