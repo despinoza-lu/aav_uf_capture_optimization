@@ -77,6 +77,8 @@ def get_exp_data(df):
     ret_density = 1.0 # g/mL
     ret_vol = ret_weight / ret_density  # mL
 
+    perm_weight = ret_weight[0] - ret_weight
+
     processed_volume = cumulative_trapezoid(feed_flow, t, initial=0)  # mL
     perm_weight_smoothed = np.convolve(perm_weight, np.ones(10)/10, mode='same')  # Simple moving average
     perm_flow = np.gradient(perm_weight_smoothed, t) / ret_density  # mL/min
