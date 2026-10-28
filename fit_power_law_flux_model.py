@@ -17,10 +17,13 @@ import pandas as pd
 from scipy.integrate import cumulative_trapezoid, solve_ivp
 from scipy.optimize import least_squares
 
+plt.rcParams["mathtext.fontset"] = "stix"
+plt.rcParams["font.family"] = "STIXGeneral"
+plt.rcParams["font.family"] = "Times New Roman"
 
 DATA_PATH = Path("data/UF_Experiments")
 EXPERIMENTS = (
-    ("UF_Opt_Model_1_0_TMPSP_20260908_083128", 1.0),
+    # ("UF_Opt_Model_1_0_TMPSP_20260908_083128", 1.0),
     ("UF_Opt_Model_1_5TMPSP_20260907", 1.5),
     ("UF_Opt_Model_2_0_TMPSP_20260910_Part1", 2.0),
 )
@@ -30,7 +33,7 @@ EXPERIMENTS = (
 # receives twice the influence of either higher-TMP run.
 EXPERIMENT_WEIGHTS = (1.0, 1.0, 1.0)
 
-C_0 = 1.2e11  # capsids/mL
+C_0 = 8.3e11  # capsids/mL
 AREA = 50.0  # cm^2
 MU = 1.753e-10  # bar min, water at 18 degrees C
 V_REFERENCE = 100.0  # mL; keeps power-law parameters well-scaled
@@ -73,35 +76,58 @@ def interpolate_signal(time, values):
 
 
 def unbounded_resistance_flux(t, y, params):
-    """Flux for R_f = R_0 + R_growth * (X / V_REFERENCE) ** exponent."""
+    """Flux from the selected resistance law and processed-volume history."""
     if params.get("use_simulated_processed_volume", False):
         processed_volume = max(params["V_0"] - y[0], 0.0)
     else:
         processed_volume = max(params["V_processed"](t), 0.0)
-    resistance = params["R_0"] + params["R_growth"] * (
-        processed_volume / V_REFERENCE
-    ) ** params["exponent"]
+    resistance_model = params.get("resistance_model", "power_law")
+    if resistance_model == "linear":
+        resistance = params["R_0"] + params["alpha"] * processed_volume
+    elif resistance_model == "power_law":
+        resistance = params["R_0"] + params["R_growth"] * (
+            processed_volume / V_REFERENCE
+        ) ** params["exponent"]
+    else:
+        raise ValueError(f"Unsupported resistance model: {resistance_model}")
     tmp = max(params["TMP"](t), 0.0)
     return tmp / (MU * resistance)  # cm/min
 
 
-def simulate(time, resistance_params, experiment_params, return_full=False):
-    """Simulate retentate volume and permeate flow at requested observation times."""
+def simulate(
+    time,
+    resistance_params,
+    experiment_params,
+    return_full=False,
+    volume_floor=None,
+):
+    """Simulate retentate volume and permeate flow at requested observation times.
+
+    With ``return_full=True``, return simulated time, volume, concentration, and
+    permeate flow, including the exact terminal volume-event sample if reached.
+    ``volume_floor`` is an optional absolute volume in mL; when omitted, it is
+    derived from the initial volume as before.
+    """
     time = np.asarray(time, dtype=float)
     params = {**experiment_params, **resistance_params}
     initial_volume = experiment_params["V_0"]
-    initial_state = [initial_volume, C_0]
-    volume_floor = max(initial_volume * 1e-10, 1e-12)
+    initial_state = [initial_volume]
+    if volume_floor is None:
+        volume_floor = max(initial_volume * 1e-10, 1e-12)
+    else:
+        volume_floor = float(volume_floor)
+        if not np.isfinite(volume_floor) or not 0.0 < volume_floor < initial_volume:
+            raise ValueError(
+                "volume_floor must be finite, positive, and less than the initial volume"
+            )
 
     def rhs(t, state):
-        volume, concentration = state
+        volume = state[0]
         if volume <= volume_floor:
-            return np.zeros(2)
+            return [0.0]
         flux = unbounded_resistance_flux(t, state, params)
         permeate_flow = flux * AREA
-        d_volume = -permeate_flow
-        d_concentration = -d_volume * concentration / volume
-        return [d_volume, d_concentration]
+        return [-permeate_flow]
 
     def volume_event(t, state):
         return state[0] - volume_floor
@@ -116,24 +142,49 @@ def simulate(time, resistance_params, experiment_params, return_full=False):
         events=volume_event,
         method="BDF",
         rtol=1e-7,
-        atol=[1e-7, 1e2],
+        atol=1e-7,
     )
     if not solution.success and solution.t.size == 0:
         raise RuntimeError(f"UF simulation failed: {solution.message}")
 
+    if return_full:
+        simulated_time = solution.t.copy()
+        volume = solution.y[0].copy()
+        concentration = C_0 * initial_volume / volume
+        if solution.t_events[0].size:
+            event_time = solution.t_events[0][-1]
+            if event_time > simulated_time[-1]:
+                event_volume = solution.y_events[0][-1, 0]
+                simulated_time = np.append(simulated_time, event_time)
+                volume = np.append(volume, event_volume)
+                concentration = np.append(
+                    concentration, C_0 * initial_volume / event_volume
+                )
+        permeate_flow = np.array(
+            [
+                unbounded_resistance_flux(t, [v, c], params) * AREA
+                for t, v, c in zip(simulated_time, volume, concentration)
+            ]
+        )
+        return simulated_time, volume, concentration, permeate_flow
+
     volume = solution.y[0].copy()
-    concentration = solution.y[1].copy()
+    concentration = C_0 * initial_volume / volume
     if solution.t.size < time.size:
         missing = time.size - solution.t.size
         volume = np.pad(volume, (0, missing), constant_values=volume_floor)
-        concentration = np.pad(concentration, (0, missing), constant_values=concentration[-1])
+        concentration = np.pad(
+            concentration,
+            (0, missing),
+            constant_values=C_0 * initial_volume / volume_floor,
+        )
 
     permeate_flow = np.array(
-        [unbounded_resistance_flux(t, [v, c], params) * AREA
-         for t, v, c in zip(time, volume, concentration)]
+        [
+            unbounded_resistance_flux(t, [v, c], params) * AREA
+            for t, v, c in zip(time, volume, concentration)
+        ]
     )
-    if return_full:
-        return volume, concentration, permeate_flow
     return volume, permeate_flow
 
 
@@ -323,10 +374,11 @@ def main():
     print(f"Saved pairwise residual plots to {residual_plot_path}")
 
     for data, exp_params in zip(data_dicts, experiment_params):
-        time_sim = np.linspace(0, data["time"][0] + 200, 1000)
-        volume_sim, concentration_sim, flow_sim = simulate(
-            time_sim, optimal, exp_params, return_full=True
+        time_grid = np.linspace(0, data["time"][0] + 500, 1000)
+        time_sim, volume_sim, concentration_sim, flow_sim = simulate(
+            time_grid, optimal, exp_params, return_full=True
         )
+        
         fig, axes = plt.subplots(nrows=3, sharex=True, figsize=(10, 9))
         axes[0].plot(data["time"], data["V_ret"], "--", label="Measured retentate volume")
         axes[0].plot(time_sim, volume_sim, label="Simulated retentate volume")

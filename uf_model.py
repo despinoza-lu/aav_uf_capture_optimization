@@ -2,6 +2,10 @@ import numpy as np
 from scipy.integrate import solve_ivp
 import matplotlib.pyplot as plt
 
+plt.rcParams["mathtext.fontset"] = "stix"
+plt.rcParams["font.family"] = "STIXGeneral"
+plt.rcParams["font.family"] = "Times New Roman"
+
 def find_processed_volume(t: float, V_data: np.ndarray) -> float:
     closest_idx = np.argmin(np.abs(V_data[:, 0] - t))
     return float(V_data[closest_idx, 1])
