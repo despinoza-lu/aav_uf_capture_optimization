@@ -147,7 +147,7 @@ ax.grid(True, alpha=0.3)
 X, Y = np.meshgrid(TMP_values, t_filtration_values)
 
 fig2, ax = plt.subplots()
-contour = ax.contourf(X, Y, objective_values_full.T, levels=50)
+contour = ax.contour(X, Y, objective_values_full.T)
 cbar = fig.colorbar(contour)
 cbar.set_label("Total time [min]")
 ax.set_xlabel("TMP [bar]")

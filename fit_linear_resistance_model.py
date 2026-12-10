@@ -189,18 +189,21 @@ def main():
             f"ending error={volume_error[-1]:.3f} mL"
         )
 
+        prediction_color = "tab:orange"
+        data_color = "tab:blue"
+
         fig, axes = plt.subplots(nrows=3, sharex=True, figsize=(10, 8))
-        axes[0].plot(data["time"], data["V_ret"], "--", label="Measured volume")
-        axes[0].plot(data["time"], volume_prediction, label="Predicted volume")
+        axes[0].plot(data["time"], data["V_ret"], label="Measured volume", color=data_color)
+        axes[0].plot(data["time"], volume_prediction, "--", label="Predicted volume", color=prediction_color)
         axes[0].set_ylabel("Retentate volume [mL]")
         axes[0].legend()
 
         # axes[1].plot(data["time"], data["Q_perm"], "--", label="Derived permeate flow")
-        axes[1].plot(data["time"], flow_prediction, label="Predicted permeate flow")
+        axes[1].plot(data["time"], flow_prediction, label="Predicted permeate flow", color=prediction_color)
         axes[1].set_ylabel("Predicted permeate flow [mL/min]")
         # axes[1].legend()
 
-        axes[2].plot(data["time"], data["TMP"])
+        axes[2].plot(data["time"], data["TMP"], color=data_color)
         axes[2].set_ylabel("Measured TMP [bar]")
         axes[2].set_xlabel("Time [min]")
         # fig.suptitle(f"{folder}: linear resistance model ({nominal_tmp:g} bar)")
