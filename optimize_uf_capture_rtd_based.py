@@ -102,7 +102,7 @@ ax.set_ylabel("Total time [min]")
 ax.set_title(f"Objective function vs. filtration time at TMP={TMP_BAR:g} bar")
 
 
-TMP_values = np.linspace(1.5, 3.5 , 100)
+TMP_values = np.linspace(1.5, 2.7, 100)
 objective_values_full = np.zeros((len(TMP_values), len(t_filtration_values)))
 final_volume_values_full = np.zeros_like(objective_values_full)
 for i, TMP in enumerate(TMP_values):
@@ -147,7 +147,7 @@ ax.grid(True, alpha=0.3)
 X, Y = np.meshgrid(TMP_values, t_filtration_values)
 
 fig2, ax = plt.subplots()
-contour = ax.contour(X, Y, objective_values_full.T)
+contour = ax.contourf(X, Y, objective_values_full.T)#, levels=20)
 cbar = fig.colorbar(contour)
 cbar.set_label("Total time [min]")
 ax.set_xlabel("TMP [bar]")
