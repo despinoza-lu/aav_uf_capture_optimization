@@ -2,6 +2,9 @@
 __pycache__/
 *.py[codz]
 *$py.class
+figures/
+optimal_linear_resistance_params.json
+.DS_Store
 
 # C extensions
 *.so
